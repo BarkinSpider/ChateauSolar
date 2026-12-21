@@ -16,6 +16,18 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// recharts' ResponsiveContainer logs "The width(-1) and height(-1) of chart should be
+// greater than 0" on every chart's first render (it starts at -1 before its own
+// ResizeObserver measures the box). It's benign noise, so filter just that message.
+// Installed at module scope so it's in place before the charts first render.
+{
+  const origWarn = console.warn;
+  console.warn = (...args: unknown[]) => {
+    if (typeof args[0] === 'string' && args[0].includes('should be greater than 0')) return;
+    origWarn(...args);
+  };
+}
+
 // API access layer.
 // Dev mode: relative paths go through the Express proxy (server.ts).
 // Static build (no backend): bake in the Prometheus URL at build time, e.g.
@@ -430,7 +442,7 @@ export default function App() {
       const historyQueries = [
         { name: 'pv_power', query: 'eg4_ppv1 + eg4_ppv2' },
         { name: 'battery_power', query: 'eg4_pcharge - eg4_pdischarge' },
-        { name: 'load_power', query: 'eg4_peps' },
+        { name: 'load_power', query: 'eg4_load_power' },
         { name: 'soc', query: 'eg4_soc' },
         { name: 'battery_voltage', query: 'eg4_vbat' },
         { name: 'cycles', query: 'eg4_bmscyclecnt' },
@@ -522,7 +534,7 @@ export default function App() {
 
       // 5. Home load trend for the last 6h (sparkline in the Home panel).
       try {
-        const loadTrendRes = await apiGet('/api/query_range', { query: 'eg4_peps', start: now - 6 * 3600, end: now, step: '600s' });
+        const loadTrendRes = await apiGet('/api/query_range', { query: 'eg4_load_power', start: now - 6 * 3600, end: now, step: '600s' });
         if (loadTrendRes.data.status === 'success' && loadTrendRes.data.data.result.length > 0) {
           setLoadTrend(
             loadTrendRes.data.data.result[0].values
@@ -738,6 +750,10 @@ export default function App() {
   // is what the inverter burns as loss. peps is total load, not battery-only, so
   // comparing it against pdischarge alone goes negative whenever solar covers the load.
   const pepsNow = currentValues['eg4_peps'] || 0;
+  // House load is CT-measured on the grid side (eg4_load_power). peps is the EPS
+  // backup output and reads 0 whenever the house is fed from the AC input (generator),
+  // so use load_power for the Home panel — it tracks house load in every mode.
+  const houseLoadW = currentValues['eg4_load_power'] || 0;
   const eg4PvNow = (currentValues['eg4_ppv1'] || 0) + (currentValues['eg4_ppv2'] || 0);
   const invIn = eg4PvNow + pDischarge;
   const lossW = invIn - pepsNow - pCharge;
@@ -881,7 +897,7 @@ export default function App() {
     },
     {
       label: 'Load Power',
-      value: formatWatts(getVal(['eg4_peps', 'eg4_load_power_watts', 'eg4_load_watts'])),
+      value: formatWatts(getVal(['eg4_load_power', 'eg4_peps'])),
       icon: Zap,
       accent: 'sky',
       historyKey: 'load_power'
@@ -1257,7 +1273,7 @@ export default function App() {
               </div>
               <FlowNode
                 icon={PlugZap} label="Westinghouse 7500DF Generator"
-                value={formatWatts(currentValues['eg4_prec'])}
+                value={formatWatts(currentValues['eg4_grid_import_power'])}
                 chipClass="from-violet-500/30 to-violet-500/5 border-violet-400/25" textClass="text-violet-300"
               />
             </div>
@@ -1275,7 +1291,7 @@ export default function App() {
               <div className="mb-6">
                 <FlowArrow
                   color="#a78bfa"
-                  animated={(currentValues['eg4_prec'] || 0) > 10}
+                  animated={(currentValues['eg4_grid_import_power'] || 0) > 10}
                 />
               </div>
             </div>
@@ -1362,12 +1378,12 @@ export default function App() {
             <div className="md:col-start-4 md:row-start-3">
               <FlowArrow
                 color="#38bdf8"
-                animated={(currentValues['eg4_peps'] || 0) > 10}
+                animated={houseLoadW > 10}
               />
             </div>
             {/* Home loads — gauge, 6h sparkline and metrics */}
             <div
-              className={cn("md:col-start-5 md:row-start-3 rounded-2xl", pepsNow > 10 && "glow-pulse")}
+              className={cn("md:col-start-5 md:row-start-3 rounded-2xl", houseLoadW > 10 && "glow-pulse")}
               style={{ '--pulse-color': 'rgba(56,189,248,0.28)' } as React.CSSProperties}
             >
               <div className="glass rounded-2xl px-5 py-4 h-full flex flex-col justify-center gap-3 border !border-sky-400/25 shadow-lg shadow-sky-500/10">
@@ -1377,19 +1393,19 @@ export default function App() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-[10px] uppercase tracking-[0.15em] font-semibold text-slate-400">Home Loads</div>
-                    <div className="text-2xl font-black tabular-nums text-sky-100 leading-tight">{formatWatts(pepsNow)}</div>
+                    <div className="text-2xl font-black tabular-nums text-sky-100 leading-tight">{formatWatts(houseLoadW)}</div>
                   </div>
                 </div>
                 {/* Load gauge vs inverter rating */}
                 <div>
                   <div className="flex justify-between text-[9px] uppercase tracking-widest text-slate-500 mb-1">
                     <span>of 6kW inverter</span>
-                    <span className="tabular-nums text-sky-300/80">{Math.min(100, (pepsNow / 6000) * 100).toFixed(0)}%</span>
+                    <span className="tabular-nums text-sky-300/80">{Math.min(100, (houseLoadW / 6000) * 100).toFixed(0)}%</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
                     <div
-                      className={cn("h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-700", pepsNow > 10 && "bar-shine")}
-                      style={{ width: `${Math.min(100, (pepsNow / 6000) * 100)}%` }}
+                      className={cn("h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-700", houseLoadW > 10 && "bar-shine")}
+                      style={{ width: `${Math.min(100, (houseLoadW / 6000) * 100)}%` }}
                     />
                   </div>
                 </div>
