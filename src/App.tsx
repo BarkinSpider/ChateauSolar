@@ -451,7 +451,8 @@ export default function App() {
         { name: 'min_cell_temp', query: 'eg4_bmsmincelltemp' },
         { name: 'today_energy', query: 'eg4_epv1day + eg4_epv2day' },
         { name: 'grid_import', query: 'eg4_grid_import_power' },
-        { name: 'tracer_pv', query: 'AGM_Tracer{mode="pvWatts"}' }
+        { name: 'tracer_pv', query: 'AGM_Tracer{mode="pvWatts"}' },
+        { name: 'soh', query: 'eg4_soh' }
       ];
 
       const historyResults = await Promise.all(
@@ -874,6 +875,20 @@ export default function App() {
       )
     },
     {
+      label: 'SOH',
+      value: getVal(['eg4_soh']) !== undefined ? `${getVal(['eg4_soh'])?.toFixed(0)}%` : '--%',
+      icon: Activity,
+      accent: 'violet',
+      historyKey: 'soh',
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-violet-200/60">
+          <span>{getVal(['eg4_bmscyclecnt']) ?? '--'} cyc</span>
+          <span>{getVal(['eg4_bmsmincellvolt'])?.toFixed(2) ?? '--'}–{getVal(['eg4_bmsmaxcellvolt'])?.toFixed(2) ?? '--'}V</span>
+          <span>{getVal(['eg4_bmsmincelltemp'])?.toFixed(1) ?? '--'}°C</span>
+        </div>
+      )
+    },
+    {
       label: 'PV Power',
       value: formatWatts((currentValues['eg4_ppv1'] || 0) + (currentValues['eg4_ppv2'] || 0) || getVal(['eg4_pv_power_watts', 'eg4_pv_watts', 'eg4_solar_power'])),
       icon: Sun,
@@ -903,14 +918,13 @@ export default function App() {
       )
     },
     {
-      label: 'Today',
+      label: 'Solar Energy Today',
       value: (currentValues['eg4_epv1day'] !== undefined || currentValues['eg4_epv2day'] !== undefined)
         ? `${((currentValues['eg4_epv1day'] || 0) + (currentValues['eg4_epv2day'] || 0)).toFixed(1)}kWh`
         : '--kWh',
       icon: Sun,
       accent: 'yellow',
-      historyKey: 'today_energy',
-      subLabel: 'Energy'
+      historyKey: 'today_energy'
     },
     {
       label: 'House Load',
@@ -974,7 +988,7 @@ export default function App() {
   const unitMap: Record<string, string> = {
     soc: '%', battery_power: 'W', pv_power: 'W', today_energy: 'kWh',
     load_power: 'W', battery_voltage: 'V', cycles: '', cell_delta: 'mV',
-    inv_temp: '°C', min_cell_temp: '°C', grid_import: 'W', tracer_pv: 'W',
+    inv_temp: '°C', min_cell_temp: '°C', grid_import: 'W', tracer_pv: 'W', soh: '%',
   };
 
   const formatSparkVal = (key: string, v: number) => {
