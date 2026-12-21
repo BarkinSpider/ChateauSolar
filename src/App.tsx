@@ -449,7 +449,8 @@ export default function App() {
         { name: 'cell_delta', query: '(eg4_bmsmaxcellvolt - eg4_bmsmincellvolt) * 1000' },
         { name: 'inv_temp', query: 'eg4_tinner' },
         { name: 'min_cell_temp', query: 'eg4_bmsmincelltemp' },
-        { name: 'today_energy', query: 'eg4_epv1day + eg4_epv2day' }
+        { name: 'today_energy', query: 'eg4_epv1day + eg4_epv2day' },
+        { name: 'grid_import', query: 'eg4_grid_import_power' }
       ];
 
       const historyResults = await Promise.all(
@@ -905,34 +906,42 @@ export default function App() {
     {
       label: 'Battery',
       value: getVal(['eg4_vbat']) !== undefined ? `${getVal(['eg4_vbat'])?.toFixed(2)}V` : '--V',
-      icon: Activity,
+      icon: Battery,
       accent: 'violet',
-      historyKey: 'battery_voltage'
+      historyKey: 'battery_voltage',
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-violet-200/60">
+          <span>{getVal(['eg4_bmscyclecnt']) ?? '--'} cycles</span>
+        </div>
+      )
     },
     {
-      label: 'Cycles',
-      value: getVal(['eg4_bmscyclecnt']) !== undefined ? `${getVal(['eg4_bmscyclecnt'])}` : '--',
-      icon: RefreshCw,
-      accent: 'orange',
-      historyKey: 'cycles'
-    },
-    {
-      label: 'Cell Delta',
+      label: 'Cells',
       value: (getVal(['eg4_bmsmaxcellvolt']) !== undefined && getVal(['eg4_bmsmincellvolt']) !== undefined)
         ? `${((getVal(['eg4_bmsmaxcellvolt'])! - getVal(['eg4_bmsmincellvolt'])!) * 1000).toFixed(1)}mV`
         : '--mV',
       icon: Gauge,
       accent: 'cyan',
       historyKey: 'cell_delta',
-      warn: warn.cellDelta
+      warn: warn.cellDelta || warn.minCellTemp,
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-cyan-200/60">
+          <span>{getVal(['eg4_bmsmincelltemp', 'eg4_min_cell_temp'])?.toFixed(1) ?? '--'}°C min</span>
+        </div>
+      )
     },
     {
-      label: 'Min Cell Temp',
-      value: getVal(['eg4_bmsmincelltemp', 'eg4_min_cell_temp']) !== undefined ? `${getVal(['eg4_bmsmincelltemp', 'eg4_min_cell_temp'])?.toFixed(1)}°C` : '--°C',
-      icon: Thermometer,
-      accent: 'blue',
-      historyKey: 'min_cell_temp',
-      warn: warn.minCellTemp
+      label: 'Generator',
+      value: formatWatts(getVal(['eg4_grid_import_power'])),
+      icon: PlugZap,
+      accent: 'orange',
+      historyKey: 'grid_import',
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-orange-200/60">
+          <span>{(getVal(['eg4_grid_import_today']) ?? 0).toFixed(1)} kWh today</span>
+          <span>{getVal(['eg4_gen_frequency'])?.toFixed(1) ?? '--'} Hz</span>
+        </div>
+      )
     },
     {
       label: 'Inv Temp',
@@ -961,7 +970,7 @@ export default function App() {
   const unitMap: Record<string, string> = {
     soc: '%', battery_power: 'W', pv_power: 'W', today_energy: 'kWh',
     load_power: 'W', battery_voltage: 'V', cycles: '', cell_delta: 'mV',
-    inv_temp: '°C', min_cell_temp: '°C',
+    inv_temp: '°C', min_cell_temp: '°C', grid_import: 'W',
   };
 
   const formatSparkVal = (key: string, v: number) => {
