@@ -882,8 +882,6 @@ export default function App() {
       historyKey: 'soh',
       detail: (
         <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-violet-200/60">
-          <span>{getVal(['eg4_bmscyclecnt']) ?? '--'} cyc</span>
-          <span>{getVal(['eg4_bmsmincellvolt'])?.toFixed(2) ?? '--'}–{getVal(['eg4_bmsmaxcellvolt'])?.toFixed(2) ?? '--'}V</span>
           <span>{getVal(['eg4_bmsmincelltemp'])?.toFixed(1) ?? '--'}°C</span>
         </div>
       )
@@ -944,6 +942,7 @@ export default function App() {
       warn: warn.cellDelta || warn.minCellTemp,
       detail: (
         <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-cyan-200/60">
+          <span>{getVal(['eg4_bmsmincellvolt'])?.toFixed(2) ?? '--'}–{getVal(['eg4_bmsmaxcellvolt'])?.toFixed(2) ?? '--'}V</span>
           <span>{getVal(['eg4_bmsmincelltemp', 'eg4_min_cell_temp'])?.toFixed(1) ?? '--'}°C min</span>
         </div>
       )
