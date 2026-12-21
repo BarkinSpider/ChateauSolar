@@ -746,23 +746,23 @@ export default function App() {
   const netCharge = (tracerPv || 0) + eg4Flow;
 
   // Inverter loss / self-consumption: power balance through the EG4.
-  // Energy in (EG4 PV + battery discharge) minus energy out (house load + battery charge)
-  // is what the inverter burns as loss. peps is total load, not battery-only, so
-  // comparing it against pdischarge alone goes negative whenever solar covers the load.
-  const pepsNow = currentValues['eg4_peps'] || 0;
-  // House load is CT-measured on the grid side (eg4_load_power). peps is the EPS
-  // backup output and reads 0 whenever the house is fed from the AC input (generator),
-  // so use load_power for the Home panel — it tracks house load in every mode.
+  // Energy in (EG4 PV + battery discharge + generator/grid AC input) minus energy
+  // out (house load + battery charge) is what the inverter burns as loss. The AC
+  // input must be counted — otherwise the balance goes strongly negative while the
+  // generator charges the battery. House load is CT-measured (eg4_load_power);
+  // peps is the EPS backup output and reads 0 whenever the house is fed from the
+  // AC input, so load_power is used for the Home panel and the loss balance.
   const houseLoadW = currentValues['eg4_load_power'] || 0;
   const eg4PvNow = (currentValues['eg4_ppv1'] || 0) + (currentValues['eg4_ppv2'] || 0);
-  const invIn = eg4PvNow + pDischarge;
-  const lossW = invIn - pepsNow - pCharge;
+  const gridImport = currentValues['eg4_grid_import_power'] || 0;
+  const invIn = eg4PvNow + pDischarge + gridImport;
+  const lossW = invIn - houseLoadW - pCharge;
   const lossPct = invIn > 0 ? (lossW / invIn) * 100 : 0;
   const lossActive = invIn > 10 && lossW > 0;
 
   // The inverter counts as "working" whenever power flows through it:
   // PV or battery in, house load out, or battery charging.
-  const eg4Active = invIn > 10 || pepsNow > 10 || pCharge > 10;
+  const eg4Active = invIn > 10 || houseLoadW > 10 || pCharge > 10;
 
   // Sparkline points for the Home panel (last 6h of load), scaled to a 100x28 viewBox.
   const loadSpark = loadTrend.length >= 2 ? (() => {
