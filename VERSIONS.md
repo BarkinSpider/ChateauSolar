@@ -2,6 +2,17 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.8 — 2026-12-21
+Generator & house-load metric fixes, favicon, finer chart sampling.
+
+- **Fixed:** generator card read 0 W — it was bound to a nonexistent metric (`eg4_prec`). Now uses `eg4_grid_import_power` (total AC input from the generator port); the flow arrow animates on the same value.
+- **Fixed:** house load read 0 W while the generator ran — the card used `eg4_peps` (EPS backup output, which is 0 when the house is fed from the AC input). Now uses `eg4_load_power` (CT-measured house load, correct in every mode); the 6h trend, stat card and history series follow.
+- Inline SVG sun favicon (data URI, no server request).
+- Finer history sampling for the power-distribution charts (~360 pts/range, was 240s/960s).
+- Raw-telemetry hover shows shim metadata descriptions/units; tracer panel adds pvVoltage, battery charge power and generator energy today; dashboard refreshes every 5 s to match the collector cadence.
+- Source label and footer node label show the serving host instead of a hardcoded Prometheus host.
+- Build uses relative API paths via the nginx proxy (https-safe); back link baked into the template; benign recharts size warnings suppressed.
+
 ## v1.0.7 — 2026-12-16
 Tracer solar input, battery & loss math fixes, EG4 gear animation.
 

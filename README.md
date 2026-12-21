@@ -6,10 +6,10 @@ Live solar dashboard for an off-grid system: EG4 6000XP AIO inverter, EVE Lifepo
 
 | Source | Prometheus host | Metrics |
 |---|---|---|
-| EG4 inverter / battery | `http://oracle.inetd.com:9090` | `eg4_*` |
-| Tracer MPPT solar | `http://www.inetd.com:9090` | `AGM_Tracer{mode="..."}` |
+| EG4 inverter / battery | `oracle.inetd.com:9090` (local shim on port 8099) | `eg4_*` |
+| Tracer MPPT solar | `oracle.inetd.com:9090` (series remote-written from the ironman collector) | `AGM_Tracer{mode="..."}` |
 
-Both hosts allow CORS (`acao=*`), so the static build can query them directly from the browser.
+The production build queries relative `/api/*` paths on its own origin; nginx proxies them to the local Prometheus. Both Prometheus hosts also allow CORS (`acao=*`), so a standalone build can query them directly from the browser.
 
 ## Development
 
