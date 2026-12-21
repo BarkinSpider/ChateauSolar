@@ -450,7 +450,8 @@ export default function App() {
         { name: 'inv_temp', query: 'eg4_tinner' },
         { name: 'min_cell_temp', query: 'eg4_bmsmincelltemp' },
         { name: 'today_energy', query: 'eg4_epv1day + eg4_epv2day' },
-        { name: 'grid_import', query: 'eg4_grid_import_power' }
+        { name: 'grid_import', query: 'eg4_grid_import_power' },
+        { name: 'tracer_pv', query: 'AGM_Tracer{mode="pvWatts"}' }
       ];
 
       const historyResults = await Promise.all(
@@ -857,20 +858,20 @@ export default function App() {
 
   const stats = [
     {
-      label: 'Battery SOC',
+      label: 'Battery',
       value: getVal(['eg4_soc_percent', 'eg4_battery_soc', 'eg4_soc']) !== undefined ? `${getVal(['eg4_soc_percent', 'eg4_battery_soc', 'eg4_soc'])?.toFixed(1)}%` : '--%',
       icon: Battery,
       accent: 'emerald',
       historyKey: 'soc',
-      warn: warn.soc
-    },
-    {
-      label: 'Battery Flow',
-      value: batteryFlow.value > 0 ? formatWatts(batteryFlow.value) : 'IDLE',
-      icon: batteryFlow.icon,
-      accent: batteryFlow.value > 0 ? (pCharge > 10 ? 'emerald' : 'rose') : 'slate',
+      warn: warn.soc,
       subLabel: batteryFlow.label,
-      historyKey: 'battery_power'
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-emerald-200/60">
+          <span>{getVal(['eg4_vbat'])?.toFixed(2) ?? '--'}V</span>
+          <span>{getVal(['eg4_bmscyclecnt']) ?? '--'} cyc</span>
+          <span>{batteryFlow.value > 0 ? formatWatts(batteryFlow.value) : 'idle'}</span>
+        </div>
+      )
     },
     {
       label: 'PV Power',
@@ -887,6 +888,21 @@ export default function App() {
       )
     },
     {
+      label: 'Tracer Solar',
+      value: formatWatts(tracerPv),
+      icon: Sun,
+      accent: 'amber',
+      historyKey: 'tracer_pv',
+      subLabel: (tracerPv || 0) === 0 ? 'Idle' : undefined,
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-amber-200/60">
+          <span>{tracerPvVolts?.toFixed(1) ?? '--'}V</span>
+          <span>{formatWatts(tracerChargeW)} chg</span>
+          <span>{((tracerGenEnergy ?? 0) / 1000).toFixed(1)}kWh</span>
+        </div>
+      )
+    },
+    {
       label: 'Today',
       value: (currentValues['eg4_epv1day'] !== undefined || currentValues['eg4_epv2day'] !== undefined)
         ? `${((currentValues['eg4_epv1day'] || 0) + (currentValues['eg4_epv2day'] || 0)).toFixed(1)}kWh`
@@ -897,26 +913,14 @@ export default function App() {
       subLabel: 'Energy'
     },
     {
-      label: 'Load Power',
+      label: 'House Load',
       value: formatWatts(getVal(['eg4_load_power', 'eg4_peps'])),
       icon: Zap,
       accent: 'sky',
       historyKey: 'load_power'
     },
     {
-      label: 'Battery',
-      value: getVal(['eg4_vbat']) !== undefined ? `${getVal(['eg4_vbat'])?.toFixed(2)}V` : '--V',
-      icon: Battery,
-      accent: 'violet',
-      historyKey: 'battery_voltage',
-      detail: (
-        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-violet-200/60">
-          <span>{getVal(['eg4_bmscyclecnt']) ?? '--'} cycles</span>
-        </div>
-      )
-    },
-    {
-      label: 'Cells',
+      label: 'Cells Delta',
       value: (getVal(['eg4_bmsmaxcellvolt']) !== undefined && getVal(['eg4_bmsmincellvolt']) !== undefined)
         ? `${((getVal(['eg4_bmsmaxcellvolt'])! - getVal(['eg4_bmsmincellvolt'])!) * 1000).toFixed(1)}mV`
         : '--mV',
@@ -970,7 +974,7 @@ export default function App() {
   const unitMap: Record<string, string> = {
     soc: '%', battery_power: 'W', pv_power: 'W', today_energy: 'kWh',
     load_power: 'W', battery_voltage: 'V', cycles: '', cell_delta: 'mV',
-    inv_temp: '°C', min_cell_temp: '°C', grid_import: 'W',
+    inv_temp: '°C', min_cell_temp: '°C', grid_import: 'W', tracer_pv: 'W',
   };
 
   const formatSparkVal = (key: string, v: number) => {
