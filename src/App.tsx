@@ -147,7 +147,7 @@ function formatWatts(w: number | undefined) {
 
 // Sunny PV panel: warm gradient that brightens with output, rotating sun
 // rays, a pulsing sun core, and a 0-2000W gauge bar.
-function SunPanel({ ppv1, ppv2, dayMax }: { ppv1?: number; ppv2?: number; dayMax?: number }) {
+function SunPanel({ ppv1, ppv2, pv1v, pv2v, dayMax }: { ppv1?: number; ppv2?: number; pv1v?: number; pv2v?: number; dayMax?: number }) {
   const total = (ppv1 || 0) + (ppv2 || 0);
   const pct = Math.min(100, Math.max(0, (total / 2000) * 100));
   const sunny = total > 10;
@@ -180,8 +180,8 @@ function SunPanel({ ppv1, ppv2, dayMax }: { ppv1?: number; ppv2?: number; dayMax
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="text-lg font-black tabular-nums whitespace-nowrap text-amber-50">{formatWatts(total)}</span>
             <span className="flex gap-1.5 text-[10px] font-mono tabular-nums text-amber-200/70 whitespace-nowrap">
-              <span>1: {formatWatts(ppv1)}</span>
-              <span>2: {formatWatts(ppv2)}</span>
+              <span>1: {formatWatts(ppv1)} {pv1v?.toFixed(1)}V</span>
+              <span>2: {formatWatts(ppv2)} {pv2v?.toFixed(1)}V</span>
             </span>
           </div>
         </div>
@@ -895,8 +895,8 @@ export default function App() {
       subLabel: ((currentValues['eg4_ppv1'] || 0) + (currentValues['eg4_ppv2'] || 0)) === 0 ? 'Idle' : undefined,
       detail: (
         <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-amber-200/60">
-          <span>1: {formatWatts(currentValues['eg4_ppv1'])}</span>
-          <span>2: {formatWatts(currentValues['eg4_ppv2'])}</span>
+          <span>1: {formatWatts(currentValues['eg4_ppv1'])} {getVal(['pv1_voltage'])?.toFixed(1)}V</span>
+          <span>2: {formatWatts(currentValues['eg4_ppv2'])} {getVal(['pv2_voltage'])?.toFixed(1)}V</span>
         </div>
       )
     },
@@ -1039,6 +1039,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.9</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
@@ -1262,7 +1263,7 @@ export default function App() {
             </div>
             {/* Solar (top) */}
             <div className="md:col-start-3 md:row-start-1">
-              <SunPanel ppv1={currentValues['eg4_ppv1']} ppv2={currentValues['eg4_ppv2']} dayMax={todayExtremes?.pvMax} />
+              <SunPanel ppv1={currentValues['eg4_ppv1']} ppv2={currentValues['eg4_ppv2']} pv1v={getVal(['pv1_voltage'])} pv2v={getVal(['pv2_voltage'])} dayMax={todayExtremes?.pvMax} />
             </div>
             <div className="md:col-start-3 md:row-start-2">
               <FlowArrow
