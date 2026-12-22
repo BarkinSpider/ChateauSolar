@@ -8,16 +8,6 @@ export default defineConfig(({mode}) => {
   return {
     // Relative asset paths so the build works from any subfolder
     base: './',
-    build: {
-      // Meaningful, unhashed filenames (personal dashboard; cache-bust via deploy)
-      rollupOptions: {
-        output: {
-          entryFileNames: 'assets/app.js',
-          chunkFileNames: 'assets/[name].js',
-          assetFileNames: 'assets/[name].[ext]',
-        },
-      },
-    },
     plugins: [react(), tailwindcss()],
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
