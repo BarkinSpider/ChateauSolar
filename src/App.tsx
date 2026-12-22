@@ -949,14 +949,14 @@ export default function App() {
     },
     {
       label: 'Generator',
-      value: formatWatts(getVal(['eg4_grid_import_power'])),
+      value: formatWatts(getVal(['gen_power'])),
       icon: PlugZap,
       accent: 'orange',
-      historyKey: 'grid_import',
+      historyKey: 'gen_power',
       detail: (
         <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-orange-200/60">
-          <span>{(getVal(['eg4_grid_import_today']) ?? 0).toFixed(1)} kWh today</span>
-          <span>{getVal(['eg4_gen_frequency'])?.toFixed(1) ?? '--'} Hz</span>
+          <span>{(getVal(['gen_energy_today']) ?? 0).toFixed(1)} kWh today</span>
+          <span>{getVal(['gen_frequency'])?.toFixed(1) ?? '--'} Hz</span>
         </div>
       )
     },
