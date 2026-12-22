@@ -949,7 +949,9 @@ export default function App() {
     },
     {
       label: 'Generator',
-      value: formatWatts(getVal(['gen_power'])),
+      // Generator is off when frequency reads 0/absent — the inverter's gen_power
+      // register reports garbage while stopped, so force 0 in that case.
+      value: (getVal(['gen_frequency']) ?? 0) > 0 ? formatWatts(getVal(['gen_power'])) : '0W',
       icon: PlugZap,
       accent: 'orange',
       historyKey: 'gen_power',
