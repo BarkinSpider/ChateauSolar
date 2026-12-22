@@ -776,9 +776,12 @@ export default function App() {
 
   const batteryFlow = useMemo(() => {
     if (pCharge > 10) return { label: 'Charging', color: 'text-emerald-300', glow: 'shadow-emerald-500/30', chip: 'from-emerald-500/25 to-emerald-500/5 border-emerald-400/30', icon: ArrowUpRight, value: pCharge };
-    if (pDischarge > 10) return { label: 'Discharging', color: 'text-rose-300', glow: 'shadow-rose-500/30', chip: 'from-rose-500/25 to-rose-500/5 border-rose-400/30', icon: ArrowDownRight, value: pDischarge };
+    // Net discharge: Tracer solar is charging the battery at the same time, so the
+    // effective drain rate is pdischarge minus tracer input (mirrors netCharge on
+    // the charging side). If tracer exceeds discharge, netCharge > 0 takes over.
+    if (pDischarge > 10) return { label: 'Discharging', color: 'text-rose-300', glow: 'shadow-rose-500/30', chip: 'from-rose-500/25 to-rose-500/5 border-rose-400/30', icon: ArrowDownRight, value: Math.max(0, pDischarge - (tracerPv || 0)) };
     return { label: 'Idle', color: 'text-slate-400', glow: '', chip: 'from-white/10 to-white/5 border-white/10', icon: Activity, value: 0 };
-  }, [pCharge, pDischarge]);
+  }, [pCharge, pDischarge, tracerPv]);
 
   // Stale-data detection: exporter refreshes every ~4 min; flag if older than 10 min
   const staleSeconds = lastScrape !== null ? Math.max(0, Math.floor(Date.now() / 1000 - lastScrape)) : null;
