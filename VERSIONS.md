@@ -2,6 +2,14 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.9 — 2026-12-21
+PV voltage display, generator metric fix, loss math sync.
+
+- Version number (v1.0.9) added to dashboard title.
+- PV Power pill box and SunPanel now show voltage alongside power for both PV strings (`pv1_voltage`, `pv2_voltage`).
+- **Fixed:** generator pill used `eg4_grid_import_power` (grid import); now uses `gen_power`, `gen_energy_today`, `gen_frequency` (correct generator metrics).
+- Loss math synced: counts generator/grid AC input and uses CT-measured `load_power` instead of `peps` (which reads 0 when house is fed from AC input).
+
 ## v1.0.8 — 2026-12-21
 Generator & house-load metric fixes, favicon, finer chart sampling.
 
