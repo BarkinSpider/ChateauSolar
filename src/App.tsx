@@ -452,8 +452,7 @@ export default function App() {
         { name: 'today_energy', query: 'eg4_epv1day + eg4_epv2day' },
         { name: 'grid_import', query: 'eg4_grid_import_power' },
         { name: 'tracer_pv', query: 'AGM_Tracer{mode="pvWatts"}' },
-        { name: 'soh', query: 'eg4_soh' },
-        { name: 'gen_ac_input', query: 'eg4_rec_power + eg4_grid_import_power' }
+        { name: 'soh', query: 'eg4_soh' }
       ];
 
       const historyResults = await Promise.all(
@@ -959,18 +958,19 @@ export default function App() {
       // The 6000XP's gen_* registers (121-125) are invalid on this model — they
       // report garbage (e.g. 41,940 W at idle, a frozen "energy today" counter)
       // and gen_frequency never leaves 0. Off-grid, the AC input IS the
-      // generator, so use the AC-input counters instead: rec_power +
-      // grid_import_power for live input, rec_energy_today + grid_import_today
-      // for the daily total (both reset at midnight; validated against the
-      // 2026-12-21 generator run).
-      value: formatWatts((currentValues['eg4_rec_power'] || 0) + (currentValues['eg4_grid_import_power'] || 0)),
+      // generator, so use the grid-import counters: grid_import_power for live
+      // input, grid_import_today for the daily total (resets at midnight;
+      // validated against the 2026-12-21 generator run). rec_energy_today is
+      // deliberately NOT added — it is the subset of grid import that went to
+      // battery charging, so summing them double-counts.
+      value: formatWatts(currentValues['eg4_grid_import_power'] || 0),
       icon: PlugZap,
       accent: 'orange',
-      historyKey: 'gen_ac_input',
+      historyKey: 'grid_import',
       detail: (
         <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-orange-200/60">
-          <span>{((currentValues['eg4_rec_energy_today'] || 0) + (currentValues['eg4_grid_import_today'] || 0)).toFixed(1)} kWh today</span>
-          <span>AC input</span>
+          <span>{(currentValues['eg4_grid_import_today'] || 0).toFixed(1)} kWh today</span>
+          <span>gen input</span>
         </div>
       )
     },
@@ -1002,7 +1002,6 @@ export default function App() {
     soc: '%', battery_power: 'W', pv_power: 'W', today_energy: 'kWh',
     load_power: 'W', battery_voltage: 'V', cycles: '', cell_delta: 'mV',
     inv_temp: '°C', min_cell_temp: '°C', grid_import: 'W', tracer_pv: 'W', soh: '%',
-    gen_ac_input: 'W',
   };
 
   const formatSparkVal = (key: string, v: number) => {
@@ -1054,7 +1053,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.11</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.12</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>

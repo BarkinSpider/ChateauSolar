@@ -2,6 +2,14 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.12 — 2026-12-23
+Generator pill: daily figure is `grid_import_today` alone.
+
+- Confirmed with Joe: `grid_import_today` is the generator input energy.
+  `rec_energy_today` is the subset of AC import that went to battery charging,
+  so v1.0.11's sum double-counted. Live power is now `grid_import_power` and
+  the sparkline reuses the existing `grid_import` series.
+
 ## v1.0.11 — 2026-12-23
 Generator pill fixed: garbage gen_* registers replaced with AC-input counters.
 
