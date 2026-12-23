@@ -2,6 +2,13 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.10 — 2026-12-23
+Battery-charge math uses Tracer charge output; Tracer energy label fixed.
+
+- **Fixed:** battery card "Charging" power summed the Tracer's panel-side input (`pvWatts`) with EG4 `pcharge`, overstating bank charge by the Tracer's input/output gap (~600 W at midday). Now uses Tracer `chargeWatts` (battery side); the same correction applies to the net-discharge rate and its memo deps.
+- **Fixed:** Tracer panel's "Gen today" figure is the Tracer's daily PV generation energy (shim mode `genEnergyToday`), not generator output; relabeled "PV today". (The Westinghouse generator figure lives on the Generator stat card via `eg4_gen_energy_today`.)
+- Version bumped to v1.0.10 (title + package.json).
+
 ## v1.0.9 — 2026-12-21
 PV voltage display, generator metric fix, loss math sync.
 

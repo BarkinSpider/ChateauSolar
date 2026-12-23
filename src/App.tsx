@@ -278,7 +278,7 @@ function TracerSolarPanel({ pvWatts, pvVolts, chargeWatts, genEnergyToday }: { p
           <span className="font-bold tabular-nums text-amber-100/80">{chargeWatts !== undefined ? `${chargeWatts.toFixed(0)}W` : '--'}</span>
         </div>
         <div className="flex flex-col">
-          <span className="font-mono text-amber-200/50">Gen today</span>
+          <span className="font-mono text-amber-200/50">PV today</span>
           <span className="font-bold tabular-nums text-amber-100/80">{genEnergyToday !== undefined ? `${(genEnergyToday / 1000).toFixed(1)}kWh` : '--'}</span>
         </div>
       </div>
@@ -743,10 +743,12 @@ export default function App() {
   const pCharge = currentValues['eg4_pcharge'] || 0;
   const pDischarge = currentValues['eg4_pdischarge'] || 0;
 
-  // Net battery charging: Tracer solar input adjusted by the EG4's battery flow.
-  // EG4 discharging => subtract the discharge; EG4 charging => add the charge.
+  // Net battery charging: Tracer charge output (battery side) adjusted by the
+  // EG4's battery flow. EG4 discharging => subtract the discharge; EG4 charging
+  // => add the charge. NOTE: use tracerChargeW, not tracerPv — pvWatts is the
+  // panel-side input and overstates what actually reaches the bank.
   const eg4Flow = pCharge > 10 ? pCharge : pDischarge > 10 ? -pDischarge : 0;
-  const netCharge = (tracerPv || 0) + eg4Flow;
+  const netCharge = (tracerChargeW || 0) + eg4Flow;
 
   // Inverter loss / self-consumption: power balance through the EG4.
   // Energy in (EG4 PV + battery discharge + generator/grid AC input) minus energy
@@ -777,11 +779,12 @@ export default function App() {
   const batteryFlow = useMemo(() => {
     if (pCharge > 10) return { label: 'Charging', color: 'text-emerald-300', glow: 'shadow-emerald-500/30', chip: 'from-emerald-500/25 to-emerald-500/5 border-emerald-400/30', icon: ArrowUpRight, value: pCharge };
     // Net discharge: Tracer solar is charging the battery at the same time, so the
-    // effective drain rate is pdischarge minus tracer input (mirrors netCharge on
-    // the charging side). If tracer exceeds discharge, netCharge > 0 takes over.
-    if (pDischarge > 10) return { label: 'Discharging', color: 'text-rose-300', glow: 'shadow-rose-500/30', chip: 'from-rose-500/25 to-rose-500/5 border-rose-400/30', icon: ArrowDownRight, value: Math.max(0, pDischarge - (tracerPv || 0)) };
+    // effective drain rate is pdischarge minus tracer charge output (mirrors
+    // netCharge on the charging side). If tracer exceeds discharge, netCharge > 0
+    // takes over.
+    if (pDischarge > 10) return { label: 'Discharging', color: 'text-rose-300', glow: 'shadow-rose-500/30', chip: 'from-rose-500/25 to-rose-500/5 border-rose-400/30', icon: ArrowDownRight, value: Math.max(0, pDischarge - (tracerChargeW || 0)) };
     return { label: 'Idle', color: 'text-slate-400', glow: '', chip: 'from-white/10 to-white/5 border-white/10', icon: Activity, value: 0 };
-  }, [pCharge, pDischarge, tracerPv]);
+  }, [pCharge, pDischarge, tracerChargeW]);
 
   // Stale-data detection: exporter refreshes every ~4 min; flag if older than 10 min
   const staleSeconds = lastScrape !== null ? Math.max(0, Math.floor(Date.now() / 1000 - lastScrape)) : null;
@@ -1044,7 +1047,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.9</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.10</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
