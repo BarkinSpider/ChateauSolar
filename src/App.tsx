@@ -613,6 +613,10 @@ export default function App() {
   // Group raw eg4_* metrics into category columns
   const categorize = (name: string): string => {
     const n = name.replace(/^eg4_/, '');
+    // Daily and lifetime counters get their own sections (they're counters,
+    // not instantaneous values — keeping them out of Power/Voltage/etc.)
+    if (/today$|_day$/.test(n)) return 'Daily Totals';
+    if (/total$|_all$/.test(n)) return 'Lifetime Totals';
     if (/temp|^t/.test(n)) return 'Temperature';
     if (/curr/.test(n)) return 'Current';
     if (/volt|^v/.test(n)) return 'Voltage';
@@ -725,7 +729,7 @@ export default function App() {
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push([name, val]);
     });
-    const order = ['Power', 'Energy', 'Voltage', 'Current', 'Temperature', 'Status', 'Other'];
+    const order = ['Power', 'Energy', 'Daily Totals', 'Lifetime Totals', 'Voltage', 'Current', 'Temperature', 'Status', 'Other'];
     return order.filter(c => groups[c]).map(c => ({ category: c, items: groups[c] }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentValues]);
@@ -1053,7 +1057,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.12</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.13</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>

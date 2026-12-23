@@ -2,6 +2,15 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.13 — 2026-12-23
+Raw Telemetry: daily and lifetime counters grouped into dedicated sections.
+
+- The 13 `*_today` metrics (charge, discharge, eps, gen, grid export/import,
+  inv, load, pv1–3, rec) move to a new **Daily Totals** section; the 13
+  `*_total` metrics move to a new **Lifetime Totals** section. Previously they
+  were scattered into Power (pv*), Other, and Energy because the category
+  rules matched on name prefixes only.
+
 ## v1.0.12 — 2026-12-23
 Generator pill: daily figure is `grid_import_today` alone.
 
