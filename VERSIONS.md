@@ -2,6 +2,18 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.11 — 2026-12-23
+Generator pill fixed: garbage gen_* registers replaced with AC-input counters.
+
+- **Fixed:** the EG4 6000XP's gen registers (121–125) report invalid data on this
+  model (`gen_power` = 41,940 W at idle, `gen_energy_today` frozen/oscillating at
+  179.2/230.4/281.6 kWh, `gen_frequency` stuck at 0). The pill now derives
+  generator figures from the AC input, which IS the generator off-grid:
+  live power = `rec_power + grid_import_power`, daily energy =
+  `rec_energy_today + grid_import_today` (validated against the 2026-12-21
+  generator run; both reset at midnight). Sparkline switched to the new
+  `gen_ac_input` series; the bogus Hz readout is gone.
+
 ## v1.0.10 — 2026-12-23
 Battery-charge math uses Tracer charge output; Tracer energy label fixed.
 
