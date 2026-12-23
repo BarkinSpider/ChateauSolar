@@ -440,8 +440,11 @@ export default function App() {
 
       // Use specific PromQL expressions as requested
       const historyQueries = [
-        { name: 'pv_power', query: 'eg4_ppv1 + eg4_ppv2' },
-        { name: 'battery_power', query: 'eg4_pcharge - eg4_pdischarge' },
+        // Total PV includes the Tracer array (bypasses the EG4); sum() each term
+        // so the label sets match for vector arithmetic. Same for battery power:
+        // the Tracer charges the bank directly, invisible to eg4_pcharge/pdischarge.
+        { name: 'pv_power', query: 'sum(eg4_ppv1) + sum(eg4_ppv2) + sum(AGM_Tracer{mode="pvWatts"})' },
+        { name: 'battery_power', query: 'sum(eg4_pcharge) - sum(eg4_pdischarge) + sum(AGM_Tracer{mode="chargeWatts"})' },
         { name: 'load_power', query: 'eg4_load_power' },
         { name: 'soc', query: 'eg4_soc' },
         { name: 'battery_voltage', query: 'eg4_vbat' },
@@ -1067,7 +1070,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.14</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.15</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>

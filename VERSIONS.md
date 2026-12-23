@@ -2,6 +2,21 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.15 — 2026-12-23
+Power Distribution chart now includes Tracer PV and Tracer battery charging.
+
+- PV series was `eg4_ppv1 + eg4_ppv2` (EG4 strings only — ~18% of actual
+  production while the Tracer was carrying the load); Batt series was
+  `eg4_pcharge - eg4_pdischarge` (EG4 side only — showed discharge while the
+  Tracer was charging the bank). Now:
+  `sum(eg4_ppv1) + sum(eg4_ppv2) + sum(AGM_Tracer{mode="pvWatts"})` and
+  `sum(eg4_pcharge) - sum(eg4_pdischarge) + sum(AGM_Tracer{mode="chargeWatts"})`
+  (sum() so label sets match for vector arithmetic). Load series was already
+  correct (`eg4_load_power` ≈ EPS output off-grid).
+- Caveat: the Tracer `chargeWatts` scaling (~0.6 vs its own `pvWatts`) is still
+  unresolved, so the Batt line may understate Tracer charging if that ratio is
+  a firmware artifact rather than real MPPT taper.
+
 ## v1.0.14 — 2026-12-23
 Daily Energy and Weekly Insights now include Tracer PV generation.
 
