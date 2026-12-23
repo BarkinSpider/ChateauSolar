@@ -482,6 +482,11 @@ export default function App() {
       const dayStart = now - 7 * 86400;
       const dailyQueries = [
         { name: 'pv', query: 'eg4_epv1day + eg4_epv2day' },
+        // The Tracer array charges the bank directly, bypassing the EG4, so its
+        // generation is invisible to eg4_epv*day. Add the Tracer's own daily
+        // counter (Wh → kWh) so charts/insights see total production. Its daily
+        // counter resets at midnight like the EG4's, so max-per-day works too.
+        { name: 'tracerPv', query: 'AGM_Tracer{mode="genEnergyToday"}/1000' },
         { name: 'load', query: 'eg4_eepsday' },
         { name: 'charge', query: 'eg4_echgday' },
         { name: 'discharge', query: 'eg4_edischgday' },
@@ -507,7 +512,10 @@ export default function App() {
           });
         }
       });
-      setDailyData(Object.values(dayMap).sort((a, b) => a.day.localeCompare(b.day)));
+      const days = Object.values(dayMap).sort((a, b) => a.day.localeCompare(b.day));
+      // Total PV = EG4 strings + Tracer array; insights average over this.
+      days.forEach((d: any) => { d.pvTotal = (d.pv || 0) + (d.tracerPv || 0); });
+      setDailyData(days);
 
       // 4. SOC trend over the last 3h (linear regression) for the 50%-crossing projection.
       // A short window tracks the current charge/discharge regime instead of the
@@ -817,14 +825,15 @@ export default function App() {
   const fullDays = dailyData.filter((d: any) => d.day !== todayKey);
   const avgOf = (vals: number[]) => (vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0);
   const weekAvg = fullDays.length > 0 ? {
-    pv: avgOf(fullDays.map((d: any) => d.pv || 0)),
+    pv: avgOf(fullDays.map((d: any) => d.pvTotal || 0)),
     load: avgOf(fullDays.map((d: any) => d.load || 0)),
     charge: avgOf(fullDays.map((d: any) => d.charge || 0)),
     discharge: avgOf(fullDays.map((d: any) => d.discharge || 0)),
     days: fullDays.length,
   } : null;
 
-  const todayPV = (currentValues['eg4_epv1day'] || 0) + (currentValues['eg4_epv2day'] || 0);
+  const todayPV = (currentValues['eg4_epv1day'] || 0) + (currentValues['eg4_epv2day'] || 0)
+    + (tracerGenEnergy || 0) / 1000;
   const todayLoad = currentValues['eg4_eepsday'] || 0;
   const todayNet = todayPV - todayLoad;
   const weeklyBalance = weekAvg ? weekAvg.pv - weekAvg.load : 0;
@@ -832,7 +841,8 @@ export default function App() {
   // Per-day % delta vs the weekly average for the selected metric
   const deltaData = fullDays.map((d: any) => {
     const avg = weekAvg ? weekAvg[deltaMetric] : 0;
-    const val = d[deltaMetric] || 0;
+    // PV delta compares total production (EG4 + Tracer), matching weekAvg.pv.
+    const val = d[deltaMetric === 'pv' ? 'pvTotal' : deltaMetric] || 0;
     return { date: d.date, delta: avg > 0 ? ((val - avg) / avg) * 100 : 0, value: val, avg };
   });
   const deltaColor = (delta: number) => {
@@ -1057,7 +1067,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.13</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.14</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
@@ -1628,7 +1638,8 @@ export default function App() {
             </h2>
             <div className="flex flex-wrap gap-2">
               {[
-                { label: 'PV', dot: 'bg-amber-400' },
+                { label: 'PV (EG4)', dot: 'bg-amber-400' },
+                { label: 'PV (Tracer)', dot: 'bg-orange-400' },
                 { label: 'Load', dot: 'bg-sky-400' },
                 { label: 'Charge', dot: 'bg-emerald-400' },
                 { label: 'Discharge', dot: 'bg-rose-400' },
@@ -1665,7 +1676,8 @@ export default function App() {
                   cursor={{ fill: 'rgba(255,255,255,0.04)' }}
                   formatter={(v: any, name: any) => [`${Number(v).toFixed(1)} kWh`, name]}
                 />
-                <Bar dataKey="pv" name="PV" fill="#fbbf24" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="pv" name="PV (EG4)" stackId="pv" fill="#fbbf24" />
+                <Bar dataKey="tracerPv" name="PV (Tracer)" stackId="pv" fill="#fb923c" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="load" name="Load" fill="#38bdf8" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="charge" name="Charge" fill="#34d399" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="discharge" name="Discharge" fill="#fb7185" radius={[3, 3, 0, 0]} />

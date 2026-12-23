@@ -2,6 +2,20 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.14 — 2026-12-23
+Daily Energy and Weekly Insights now include Tracer PV generation.
+
+- The Tracer array charges the bank directly (bypassing the EG4), so its
+  production was invisible to `eg4_epv*day` — the 7-day PV bars and the
+  insights verdict undercounted generation (e.g. today: 4.1 kWh shown vs
+  ~10.9 kWh actual). The daily query set adds `AGM_Tracer{mode=
+  "genEnergyToday"}/1000` (same max-per-day technique; the counter resets at
+  midnight like the EG4's). The PV bar is now stacked EG4 + Tracer, and
+  weekAvg.pv / todayPV / the PV delta chart use the combined total.
+- Note: the Charge bar is still EG4-only (`eg4_echgday`) — Tracer charging
+  has no daily counter, and its `chargeWatts` mode has an unresolved
+  ~0.6 scaling question, so it is deliberately not integrated yet.
+
 ## v1.0.13 — 2026-12-23
 Raw Telemetry: daily and lifetime counters grouped into dedicated sections.
 
