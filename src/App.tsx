@@ -548,7 +548,7 @@ export default function App() {
 
       // 5. Home load trend for the last 6h (sparkline in the Home panel).
       try {
-        const loadTrendRes = await apiGet('/api/query_range', { query: 'eg4_load_power', start: now - 6 * 3600, end: now, step: '600s' });
+        const loadTrendRes = await apiGet('/api/query_range', { query: 'eg4_load_power_watts', start: now - 6 * 3600, end: now, step: '600s' });
         if (loadTrendRes.data.status === 'success' && loadTrendRes.data.data.result.length > 0) {
           setLoadTrend(
             loadTrendRes.data.data.result[0].values
@@ -769,12 +769,16 @@ export default function App() {
   // Energy in (EG4 PV + battery discharge + generator/grid AC input) minus energy
   // out (house load + battery charge) is what the inverter burns as loss. The AC
   // input must be counted — otherwise the balance goes strongly negative while the
-  // generator charges the battery. House load is CT-measured (eg4_load_power);
-  // peps is the EPS backup output and reads 0 whenever the house is fed from the
-  // AC input, so load_power is used for the Home panel and the loss balance.
-  const houseLoadW = currentValues['eg4_load_power'] || 0;
+  // generator charges the battery.
+  // House load: off-grid the EPS output (eg4_load_power_watts, register 24) is the
+  // true load and updates every 5 s; the CT register (eg4_load_power, reg 170) only
+  // refreshes every ~2 min. When grid import is active the EPS output reads 0, so
+  // fall back to the CT measurement.
   const eg4PvNow = (currentValues['eg4_ppv1'] || 0) + (currentValues['eg4_ppv2'] || 0);
   const gridImport = currentValues['eg4_grid_import_power'] || 0;
+  const houseLoadW = gridImport > 0
+    ? (currentValues['eg4_load_power'] || 0)
+    : (currentValues['eg4_load_power_watts'] || 0);
   const invIn = eg4PvNow + pDischarge + gridImport;
   const lossW = invIn - houseLoadW - pCharge;
   const lossPct = invIn > 0 ? (lossW / invIn) * 100 : 0;
