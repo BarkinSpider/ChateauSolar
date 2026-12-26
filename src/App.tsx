@@ -453,6 +453,9 @@ export default function App() {
         { name: 'inv_temp', query: 'eg4_tinner' },
         { name: 'min_cell_temp', query: 'eg4_bmsmincelltemp' },
         { name: 'today_energy', query: 'eg4_epv1day + eg4_epv2day' },
+        // Total solar today: EG4 strings + Tracer array (Tracer bypasses the EG4,
+        // so its daily counter must be added; Wh → kWh like the daily chart).
+        { name: 'today_energy_total', query: 'eg4_epv1day + eg4_epv2day + AGM_Tracer{mode="genEnergyToday"}/1000' },
         { name: 'grid_import', query: 'eg4_grid_import_power' },
         { name: 'tracer_pv', query: 'AGM_Tracer{mode="pvWatts"}' },
         { name: 'soh', query: 'eg4_soh' }
@@ -839,8 +842,9 @@ export default function App() {
     days: fullDays.length,
   } : null;
 
-  const todayPV = (currentValues['eg4_epv1day'] || 0) + (currentValues['eg4_epv2day'] || 0)
-    + (tracerGenEnergy || 0) / 1000;
+  const todayPvEg4 = (currentValues['eg4_epv1day'] || 0) + (currentValues['eg4_epv2day'] || 0);
+  const todayTracerKwh = (tracerGenEnergy || 0) / 1000;
+  const todayPV = todayPvEg4 + todayTracerKwh;
   const todayLoad = currentValues['eg4_eepsday'] || 0;
   const todayNet = todayPV - todayLoad;
   const weeklyBalance = weekAvg ? weekAvg.pv - weekAvg.load : 0;
@@ -952,6 +956,22 @@ export default function App() {
       historyKey: 'today_energy'
     },
     {
+      // Total generation today = EG4 strings + Tracer array. The Tracer charges
+      // the bank directly (bypasses the EG4), so its own daily counter (Wh) is
+      // added here; both components are shown in the detail row.
+      label: 'PV + Tracer Today',
+      value: `${todayPV.toFixed(1)}kWh`,
+      icon: Sun,
+      accent: 'yellow',
+      historyKey: 'today_energy_total',
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-yellow-200/60">
+          <span>PV {todayPvEg4.toFixed(1)} kWh</span>
+          <span>Tracer {todayTracerKwh.toFixed(1)} kWh</span>
+        </div>
+      )
+    },
+    {
       label: 'House Load',
       value: formatWatts(getVal(['eg4_load_power', 'eg4_peps'])),
       icon: Zap,
@@ -1020,7 +1040,7 @@ export default function App() {
 
   // Units per sparkline history key, for the hover tooltip
   const unitMap: Record<string, string> = {
-    soc: '%', battery_power: 'W', pv_power: 'W', today_energy: 'kWh',
+    soc: '%', battery_power: 'W', pv_power: 'W', today_energy: 'kWh', today_energy_total: 'kWh',
     load_power: 'W', battery_voltage: 'V', cycles: '', cell_delta: 'mV',
     inv_temp: '°C', min_cell_temp: '°C', grid_import: 'W', tracer_pv: 'W', soh: '%',
   };
@@ -1074,7 +1094,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.15</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.16</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>

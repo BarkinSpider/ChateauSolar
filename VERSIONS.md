@@ -2,6 +2,17 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.16 — 2026-12-25
+New "PV + Tracer Today" stat pill: total generation today with both components.
+
+- The Stat Trends grid gains a card showing total solar energy generated today
+  (EG4 strings + Tracer array, kWh) with the EG4 and Tracer contributions in
+  the detail row. The Tracer bypasses the EG4, so its daily counter
+  (`AGM_Tracer{mode="genEnergyToday"}`, Wh) is added; same math as the daily
+  chart and Weekly Insights `todayPV`. New sparkline series
+  `today_energy_total` = `eg4_epv1day + eg4_epv2day +
+  AGM_Tracer{mode="genEnergyToday"}/1000`.
+
 ## v1.0.15 — 2026-12-23
 Power Distribution chart now includes Tracer PV and Tracer battery charging.
 
