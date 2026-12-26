@@ -2,6 +2,9 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.17 — 2026-12-25
+Pill rename: "PV + Tracer Today" → "Generated Today".
+
 ## v1.0.16 — 2026-12-25
 New "PV + Tracer Today" stat pill: total generation today with both components.
 
