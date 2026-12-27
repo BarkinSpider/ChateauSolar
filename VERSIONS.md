@@ -2,6 +2,12 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.18 — 2026-12-27
+House Load stat pill now uses the fast EPS register (5 s refresh) instead of the
+CT register (~2 min refresh), matching the flow panel's Home Loads fix from
+v1.0.17. The pill was the last display still showing the slow CT value, which
+made it look frozen between refreshes.
+
 ## v1.0.17 — 2026-12-25
 Pill rename: "PV + Tracer Today" → "Generated Today".
 

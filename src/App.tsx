@@ -973,7 +973,9 @@ export default function App() {
     },
     {
       label: 'House Load',
-      value: formatWatts(getVal(['eg4_load_power', 'eg4_peps'])),
+      // Same source as the flow panel's Home Loads: fast EPS register off-grid,
+      // CT only when generator AC is active. The CT register refreshes ~2 min.
+      value: formatWatts(houseLoadW),
       icon: Zap,
       accent: 'sky',
       historyKey: 'load_power'
@@ -1094,7 +1096,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.17</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.18</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
