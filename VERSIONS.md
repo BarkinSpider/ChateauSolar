@@ -2,6 +2,14 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.19 — 2026-12-27
+Stale-data popup now keys off the collector freshness gauge
+(`eg4_collector_stale`), not just Prometheus scrape age. The scraper keeps
+looking fresh while the collector serves cached rows, which is how the
+2026-12-27 WiFi-dongle outage went unnoticed. The banner is now a fixed
+popup with the last good update time and a dismiss button; the header
+"Data Stale" chip fires on the same condition.
+
 ## v1.0.18 — 2026-12-27
 House Load stat pill now uses the fast EPS register (5 s refresh) instead of the
 CT register (~2 min refresh), matching the flow panel's Home Loads fix from

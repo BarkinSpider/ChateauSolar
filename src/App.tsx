@@ -316,6 +316,7 @@ export default function App() {
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [rangeHours, setRangeHours] = useState<number>(24);
   const [lastScrape, setLastScrape] = useState<number | null>(null);
+  const [staleDismissed, setStaleDismissed] = useState(false);
   const [dailyData, setDailyData] = useState<any[]>([]);
   const [deltaMetric, setDeltaMetric] = useState<'load' | 'pv' | 'charge' | 'discharge'>('load');
   const [socTrend, setSocTrend] = useState<{ slope: number; soc: number } | null>(null);
@@ -808,9 +809,19 @@ export default function App() {
     return { label: 'Idle', color: 'text-slate-400', glow: '', chip: 'from-white/10 to-white/5 border-white/10', icon: Activity, value: 0 };
   }, [pCharge, pDischarge, tracerChargeW]);
 
-  // Stale-data detection: exporter refreshes every ~4 min; flag if older than 10 min
+  // Stale-data detection. Two independent signals:
+  //  1. Prometheus scrape age (original): exporter refreshes ~4 min; flag >10 min.
+  //  2. Collector freshness gauge (eg4_collector_stale): fires when the collector
+  //     cannot reach the inverter's WiFi dongle. The scrape itself still looks
+  //     fresh (it serves cached rows) — the exact blind spot that let the
+  //     2026-12-27 dongle outage masquerade as flat data.
   const staleSeconds = lastScrape !== null ? Math.max(0, Math.floor(Date.now() / 1000 - lastScrape)) : null;
-  const isStale = staleSeconds !== null && staleSeconds > 600;
+  const collectorStale = currentValues['eg4_collector_stale'] === 1;
+  const collectorAgeSec = currentValues['eg4_collector_data_age_seconds'];
+  const isStale = (staleSeconds !== null && staleSeconds > 600) || collectorStale;
+  const lastGoodUpdate = collectorAgeSec !== undefined && collectorAgeSec >= 0
+    ? new Date(Date.now() - collectorAgeSec * 1000)
+    : null;
 
   // Threshold warnings for stat cards
   const socVal = getVal(['eg4_soc_percent', 'eg4_battery_soc', 'eg4_soc']);
@@ -1096,7 +1107,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.18</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.19</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
@@ -1128,15 +1139,35 @@ export default function App() {
           </div>
         </header>
 
-        {/* Stale-data warning */}
-        {isStale && (
-          <div className="mb-6 glass rounded-2xl px-4 py-3 flex items-center gap-3 border !border-amber-400/30 bg-amber-500/[0.07]">
-            <AlertCircle size={18} className="text-amber-300 shrink-0" />
-            <p className="text-sm text-amber-200">
-              Data may be stale — last scrape {staleSeconds !== null && staleSeconds >= 3600
-                ? `${Math.floor(staleSeconds / 3600)}h ${Math.floor((staleSeconds % 3600) / 60)}m ago`
-                : `${Math.floor((staleSeconds || 0) / 60)}m ago`}. The exporter may be offline.
+        {/* Stale-data popup — fixed so it stays visible while scrolling */}
+        {isStale && !staleDismissed && (
+          <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,44rem)] glass rounded-2xl px-4 py-3 flex items-start gap-3 border !border-amber-400/40 bg-amber-500/[0.12] shadow-xl shadow-amber-500/10 backdrop-blur">
+            <AlertCircle size={18} className="text-amber-300 shrink-0 mt-0.5 animate-pulse" />
+            <p className="text-sm text-amber-100 leading-snug">
+              {collectorStale ? (
+                <>
+                  <b>EG4 data is stale</b> — the collector can't reach the inverter's WiFi dongle.
+                  {lastGoodUpdate && (
+                    <> Last good update: <b>{lastGoodUpdate.toLocaleTimeString()}</b>.</>
+                  )}{' '}
+                  Power-cycle the dongle at 192.168.1.3; ironman reconnects automatically.
+                </>
+              ) : (
+                <>
+                  Data may be stale — last scrape {staleSeconds !== null && staleSeconds >= 3600
+                    ? `${Math.floor(staleSeconds / 3600)}h ${Math.floor((staleSeconds % 3600) / 60)}m ago`
+                    : `${Math.floor((staleSeconds || 0) / 60)}m ago`}
+                  . The exporter may be offline.
+                </>
+              )}
             </p>
+            <button
+              onClick={() => setStaleDismissed(true)}
+              aria-label="Dismiss stale-data warning"
+              className="ml-auto shrink-0 text-amber-300/70 hover:text-amber-200 text-xl leading-none px-1"
+            >
+              ×
+            </button>
           </div>
         )}
 
