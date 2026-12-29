@@ -456,7 +456,10 @@ export default function App() {
         { name: 'today_energy', query: 'eg4_epv1day + eg4_epv2day' },
         // Total solar today: EG4 strings + Tracer array (Tracer bypasses the EG4,
         // so its daily counter must be added; Wh → kWh like the daily chart).
-        { name: 'today_energy_total', query: 'eg4_epv1day + eg4_epv2day + AGM_Tracer{mode="genEnergyToday"}/1000' },
+        // sum() collapses the two label sets — a bare + between eg4 and
+        // AGM_Tracer series matches on nothing and returns empty.
+        { name: 'today_energy_total', query: 'sum(eg4_epv1day + eg4_epv2day) + sum(AGM_Tracer{mode="genEnergyToday"})/1000' },
+        { name: 'eepsday', query: 'eg4_eepsday' },
         { name: 'grid_import', query: 'eg4_grid_import_power' },
         { name: 'tracer_pv', query: 'AGM_Tracer{mode="pvWatts"}' },
         { name: 'soh', query: 'eg4_soh' }
@@ -1005,7 +1008,7 @@ export default function App() {
       value: `${todayLoad.toFixed(1)}kWh`,
       icon: PlugZap,
       accent: 'sky',
-      historyKey: 'load',
+      historyKey: 'eepsday',
       detail: (
         <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-sky-200/60">
           <span>Generator {(currentValues['eg4_rec_energy_today'] || 0).toFixed(1)}</span>
@@ -1066,7 +1069,7 @@ export default function App() {
       value: ttlText,
       icon: Clock,
       accent: 'sky',
-      historyKey: 'load',
+      historyKey: 'load_power',
       detail: (
         <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-sky-200/60">
           <span>{(battRemainingWh / 1000).toFixed(0)} kWh left</span>
@@ -1101,7 +1104,7 @@ export default function App() {
   // Units per sparkline history key, for the hover tooltip
   const unitMap: Record<string, string> = {
     soc: '%', battery_power: 'W', pv_power: 'W', today_energy: 'kWh', today_energy_total: 'kWh',
-    load_power: 'W', battery_voltage: 'V', cycles: '', cell_delta: 'mV',
+    eepsday: 'kWh', load_power: 'W', battery_voltage: 'V', cycles: '', cell_delta: 'mV',
     inv_temp: '°C', min_cell_temp: '°C', grid_import: 'W', tracer_pv: 'W', soh: '%',
   };
 
@@ -1154,7 +1157,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.22</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.23</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
@@ -1366,6 +1369,10 @@ export default function App() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
           {stats.map((stat, i) => {
             const a = accentMap[stat.accent] || accentMap.slate;
+            // Numeric series for the legend row (now / min–max over window).
+            const series = stat.historyKey
+              ? historyData.map((d: any) => d[stat.historyKey]).filter((v: any) => typeof v === 'number')
+              : [];
             return (
               <div
                 key={i}
@@ -1395,9 +1402,20 @@ export default function App() {
                   </div>
                 </div>
                 <div className="text-[10px] uppercase tracking-[0.15em] font-semibold text-slate-400 truncate">{stat.label}</div>
+                <div className="text-xl font-black tracking-tight whitespace-nowrap tabular-nums">{stat.value}</div>
+                <div className="flex items-center justify-between gap-2 mt-1 mb-1 text-[9px] font-mono tabular-nums text-slate-500">
+                  <span className="flex items-center gap-1 min-w-0">
+                    <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: a.stroke }} />
+                    <span className="truncate">{stat.label}</span>
+                  </span>
+                  {series.length > 0 && (
+                    <span className="shrink-0">
+                      now {formatSparkVal(stat.historyKey, series[series.length - 1])} · {Math.min(...series).toFixed(0)}–{Math.max(...series).toFixed(0)}
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-end justify-between gap-2">
-                  <div className="text-xl font-black tracking-tight whitespace-nowrap tabular-nums">{stat.value}</div>
-                  <div className="h-9 w-24 shrink-0 rounded-lg bg-white/[0.04] border border-white/[0.07] p-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                  <div className="h-16 w-full rounded-lg bg-white/[0.04] border border-white/[0.07] p-1 opacity-70 group-hover:opacity-100 transition-opacity">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={historyData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
                         <defs>

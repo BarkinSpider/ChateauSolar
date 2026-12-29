@@ -2,6 +2,14 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.23 — 2026-12-29
+Stat card sparklines enlarged: full-width, 64px tall (was 96x36 beside the
+value), with a legend row per card — series color dot, metric name, current
+value, and min–max over the selected window. Fixed three dead sparklines:
+Generated Today (eg4+AGM_Tracer series sum returned empty on label
+mismatch — now wrapped in sum()), Consumed Today (new eepsday history
+series), TTL (now charts house load).
+
 ## v1.0.22 — 2026-12-29
 New TTL pill (between Generator and Inv Temp): projected time-to-empty at
 the current house load, with stats — kWh remaining, current load, and time
