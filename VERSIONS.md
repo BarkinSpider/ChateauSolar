@@ -2,6 +2,11 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.22 — 2026-12-29
+New TTL pill (between Generator and Inv Temp): projected time-to-empty at
+the current house load, with stats — kWh remaining, current load, and time
+until 50% SOC. Sparkline reuses the house-load trend.
+
 ## v1.0.21 — 2026-12-29
 New "Now" card at the top of the page: one-screen phone summary with the
 battery status chip, SOC bar, projected time-to-empty at the current house

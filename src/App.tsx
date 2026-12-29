@@ -868,6 +868,13 @@ export default function App() {
   const ttlText = ttlHours === null ? '--'
     : ttlHours >= 48 ? `${(ttlHours / 24).toFixed(1)}d`
     : `${ttlHours.toFixed(1)}h`;
+  // Time until SOC reaches 50% at the same load rate (TTL pill stat).
+  const halfHours = ttlHours !== null && (socVal || 0) > 50
+    ? battRemainingWh * ((socVal! - 50) / socVal!) / houseLoadW
+    : null;
+  const halfText = halfHours === null ? '--'
+    : halfHours >= 48 ? `${(halfHours / 24).toFixed(1)}d`
+    : `${halfHours.toFixed(1)}h`;
 
   // Per-day % delta vs the weekly average for the selected metric
   const deltaData = fullDays.map((d: any) => {
@@ -1053,6 +1060,22 @@ export default function App() {
       )
     },
     {
+      label: 'TTL',
+      // Projected time-to-empty at the current house load (Now card uses the
+      // same projection). Sparkline reuses the load trend that drives it.
+      value: ttlText,
+      icon: Clock,
+      accent: 'sky',
+      historyKey: 'load',
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-sky-200/60">
+          <span>{(battRemainingWh / 1000).toFixed(0)} kWh left</span>
+          <span>@ {houseLoadW.toFixed(0)} W</span>
+          <span>50% in {halfText}</span>
+        </div>
+      )
+    },
+    {
       label: 'Inv Temp',
       value: getVal(['eg4_tinner', 'eg4_temp_inv', 'eg4_inverter_temp']) !== undefined ? `${getVal(['eg4_tinner', 'eg4_temp_inv', 'eg4_inverter_temp'])?.toFixed(1)}°C` : '--°C',
       icon: Thermometer,
@@ -1131,7 +1154,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.21</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.22</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
