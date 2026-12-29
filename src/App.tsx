@@ -1157,7 +1157,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.24</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.25</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
@@ -1362,9 +1362,28 @@ export default function App() {
             <Activity size={16} className="text-sky-300" />
             Stat Trends
           </h2>
-          <span className="text-[10px] uppercase tracking-widest font-semibold text-slate-500">
-            Last {rangeHours}h · {fmtStep(historyStepSec(rangeHours))} resolution
-          </span>
+          <div className="flex items-center gap-3">
+            {/* Same range control as Power Distribution — shared state. */}
+            <div className="flex gap-1 p-1 rounded-full glass">
+              {[3, 6, 12, 24, 48].map(h => (
+                <button
+                  key={h}
+                  onClick={() => setRangeHours(h)}
+                  className={cn(
+                    "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all",
+                    rangeHours === h
+                      ? "bg-white/15 text-white shadow-inner"
+                      : "text-slate-400 hover:text-white"
+                  )}
+                >
+                  {h}H
+                </button>
+              ))}
+            </div>
+            <span className="text-[10px] uppercase tracking-widest font-semibold text-slate-500 hidden sm:inline">
+              {fmtStep(historyStepSec(rangeHours))} resolution
+            </span>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
           {stats.map((stat, i) => {

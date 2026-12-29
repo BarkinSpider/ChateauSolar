@@ -2,6 +2,10 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.25 — 2026-12-29
+Range buttons (3H/6H/12H/24H/48H) added next to the Stat Trends title —
+same shared state as Power Distribution, so both stay in sync.
+
 ## v1.0.24 — 2026-12-29
 Compact stat cards: icon, label and value collapsed from three rows into
 one header row (value right-aligned), card padding tightened. Legend keeps
