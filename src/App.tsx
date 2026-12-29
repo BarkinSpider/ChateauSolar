@@ -983,6 +983,21 @@ export default function App() {
       )
     },
     {
+      // Energy delivered to house loads today (EPS/backup register — the
+      // firmware's load_energy_today counter reads 0 on this unit).
+      label: 'Consumed Today',
+      value: `${todayLoad.toFixed(1)}kWh`,
+      icon: PlugZap,
+      accent: 'sky',
+      historyKey: 'load',
+      detail: (
+        <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-sky-200/60">
+          <span>Grid {(currentValues['eg4_rec_energy_today'] || 0).toFixed(1)}</span>
+          <span>Batt {(currentValues['eg4_discharge_energy_today'] || 0).toFixed(1)} kWh</span>
+        </div>
+      )
+    },
+    {
       label: 'House Load',
       // Same source as the flow panel's Home Loads: fast EPS register off-grid,
       // CT only when generator AC is active. The CT register refreshes ~2 min.
@@ -1107,7 +1122,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.19</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.20</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>

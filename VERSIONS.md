@@ -2,6 +2,13 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.20 — 2026-12-29
+New "Consumed Today" pill next to "Generated Today": energy delivered to
+house loads today from the EPS/backup register (`eg4_eepsday`), with a
+grid-import + battery-discharge breakdown in the detail row. The
+firmware's own `load_energy_today` counter reads 0 on this unit, so the
+EPS counter is the reliable consumption source.
+
 ## v1.0.19 — 2026-12-27
 Stale-data popup now keys off the collector freshness gauge
 (`eg4_collector_stale`), not just Prometheus scrape age. The scraper keeps
