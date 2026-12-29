@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   AreaChart, Area, BarChart, Bar, Cell, ReferenceLine
 } from 'recharts';
 import {
@@ -145,78 +145,51 @@ function formatWatts(w: number | undefined) {
   return `${w.toFixed(0)}W`;
 }
 
-// Sunny PV panel: warm gradient that brightens with output, rotating sun
-// rays, a pulsing sun core, and a 0-2000W gauge bar.
-function SunPanel({ ppv1, ppv2, pv1v, pv2v, dayMax }: { ppv1?: number; ppv2?: number; pv1v?: number; pv2v?: number; dayMax?: number }) {
-  const total = (ppv1 || 0) + (ppv2 || 0);
-  const pct = Math.min(100, Math.max(0, (total / 2000) * 100));
-  const sunny = total > 10;
-  const heat = pct / 100;
+// Shared range-selector pills (3H/6H/12H/24H/48H). Stat Trends and Power
+// Distribution both drive the same rangeHours state.
+function RangeButtons({ rangeHours, setRangeHours }: { rangeHours: number; setRangeHours: (h: number) => void }) {
   return (
-    <div
-      className="relative overflow-hidden rounded-2xl border border-amber-400/25 px-4 py-3"
-      style={{
-        background: `linear-gradient(150deg, rgba(251,191,36,${(0.08 + heat * 0.22).toFixed(3)}), rgba(251,146,60,${(0.04 + heat * 0.10).toFixed(3)}) 55%, rgba(255,255,255,0.02))`,
-      }}
-    >
-      {/* Rotating sun rays, brighter as output climbs */}
-      <div
-        className="sun-rays pointer-events-none absolute -top-10 -right-10 h-32 w-32"
-        style={{ opacity: sunny ? 0.25 + heat * 0.55 : 0.08 }}
-      />
-      <div className="relative flex items-center gap-3">
-        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
-          <div
-            className="sun-core absolute inset-1 rounded-full"
-            style={{
-              background: `radial-gradient(circle, rgba(253,224,71,${(0.45 + heat * 0.5).toFixed(3)}) 0%, rgba(251,191,36,${(0.22 + heat * 0.35).toFixed(3)}) 55%, transparent 78%)`,
-              '--sun-glow': `rgba(251,191,36,${(0.18 + heat * 0.55).toFixed(3)})`,
-            } as React.CSSProperties}
-          />
-          <Sun size={22} className={cn('relative', sunny ? 'text-amber-100' : 'text-amber-300/50')} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-[10px] uppercase tracking-[0.15em] font-semibold text-amber-200/70 truncate">PV Array</div>
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-lg font-black tabular-nums whitespace-nowrap text-amber-50">{formatWatts(total)}</span>
-            <span className="flex gap-1.5 text-[10px] font-mono tabular-nums text-amber-200/70 whitespace-nowrap">
-              <span>1: {formatWatts(ppv1)} {pv1v?.toFixed(1)}V</span>
-              <span>2: {formatWatts(ppv2)} {pv2v?.toFixed(1)}V</span>
-            </span>
-          </div>
-        </div>
-      </div>
-      {/* 0-2000W gauge */}
-      <div className="relative mt-2">
-        <div className="mb-1 flex items-center justify-between text-[9px] font-mono text-amber-200/60">
-          <span>0W</span>
-          <span className="font-bold tabular-nums text-amber-100/90">{pct.toFixed(0)}% of 2kW</span>
-          <span>2kW</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full border border-white/5 bg-black/30">
-          <div
-            className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 transition-[width] duration-700 ease-out"
-            style={{ width: `${pct}%` }}
-          >
-            {sunny && <div className="bar-shine absolute inset-0" />}
-          </div>
-        </div>
-      </div>
-      {/* Today max */}
-      <div className="relative mt-2 flex justify-between gap-4 border-t border-amber-200/10 pt-1.5 text-[10px] leading-snug">
-        <span className="font-mono text-amber-200/50">today max</span>
-        <span className="font-bold tabular-nums text-amber-100/80">{dayMax !== undefined ? formatWatts(dayMax) : '--'}</span>
-      </div>
+    <div className="flex gap-1 p-1 rounded-full glass">
+      {[3, 6, 12, 24, 48].map(h => (
+        <button
+          key={h}
+          onClick={() => setRangeHours(h)}
+          className={cn(
+            "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all",
+            rangeHours === h
+              ? "bg-white/15 text-white shadow-inner"
+              : "text-slate-400 hover:text-white"
+          )}
+        >
+          {h}H
+        </button>
+      ))}
     </div>
   );
 }
 
-// Tracer MPPT solar input: same warm solar aesthetic as SunPanel, fed by the
-// separate AGM_Tracer Prometheus source (www.inetd.com:9090).
-function TracerSolarPanel({ pvWatts, pvVolts, chargeWatts, genEnergyToday }: { pvWatts?: number; pvVolts?: number; chargeWatts?: number; genEnergyToday?: number }) {
-  const total = pvWatts || 0;
-  const pct = Math.min(100, Math.max(0, (total / 2000) * 100));
-  const sunny = total > 10;
+// Shared legend pill row: colour dot + label per series.
+function Legend({ items, className }: { items: { label: string; dot: string }[]; className?: string }) {
+  return (
+    <div className={className}>
+      {items.map(l => (
+        <span key={l.label} className="flex items-center gap-1.5 px-2.5 py-1 rounded-full glass text-[10px] uppercase tracking-widest font-semibold text-slate-300">
+          <span className={cn("h-1.5 w-1.5 rounded-full", l.dot)} />
+          {l.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Shared solar-panel shell: warm gradient that brightens with output, rotating
+// sun rays, pulsing sun core, and a 0-2000W gauge. `voltage` and `footer` nodes
+// let the PV-string panel and the Tracer MPPT panel reuse the same shell.
+function SolarPanel({ title, watts, voltage, footer }: {
+  title: string; watts: number; voltage?: React.ReactNode; footer?: React.ReactNode;
+}) {
+  const pct = Math.min(100, Math.max(0, (watts / 2000) * 100));
+  const sunny = watts > 10;
   const heat = pct / 100;
   return (
     <div
@@ -242,12 +215,10 @@ function TracerSolarPanel({ pvWatts, pvVolts, chargeWatts, genEnergyToday }: { p
           <Sun size={22} className={cn('relative', sunny ? 'text-amber-100' : 'text-amber-300/50')} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] uppercase tracking-[0.15em] font-semibold text-amber-200/70 truncate">Tracer Solar</div>
+          <div className="text-[10px] uppercase tracking-[0.15em] font-semibold text-amber-200/70 truncate">{title}</div>
           <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-lg font-black tabular-nums whitespace-nowrap text-amber-50">{formatWatts(total)}</span>
-            <span className="text-[10px] font-mono tabular-nums text-amber-200/70 whitespace-nowrap">
-              {pvVolts !== undefined ? `${pvVolts.toFixed(1)}V` : '--'}
-            </span>
+            <span className="text-lg font-black tabular-nums whitespace-nowrap text-amber-50">{formatWatts(watts)}</span>
+            {voltage}
           </div>
         </div>
       </div>
@@ -267,22 +238,62 @@ function TracerSolarPanel({ pvWatts, pvVolts, chargeWatts, genEnergyToday }: { p
           </div>
         </div>
       </div>
-      {/* MPPT charge status + battery charge / generator energy */}
-      <div className="relative mt-2 grid grid-cols-3 gap-2 border-t border-amber-200/10 pt-1.5 text-[10px] leading-snug">
-        <div className="flex flex-col">
-          <span className="font-mono text-amber-200/50">MPPT</span>
-          <span className="font-bold tabular-nums text-amber-100/80">{sunny ? 'active' : 'idle'}</span>
-        </div>
-        <div className="flex flex-col">
-          <span className="font-mono text-amber-200/50">Bat chg</span>
-          <span className="font-bold tabular-nums text-amber-100/80">{chargeWatts !== undefined ? `${chargeWatts.toFixed(0)}W` : '--'}</span>
-        </div>
-        <div className="flex flex-col">
-          <span className="font-mono text-amber-200/50">PV today</span>
-          <span className="font-bold tabular-nums text-amber-100/80">{genEnergyToday !== undefined ? `${(genEnergyToday / 1000).toFixed(1)}kWh` : '--'}</span>
-        </div>
-      </div>
+      {footer}
     </div>
+  );
+}
+
+// PV string panel: per-string watts + voltage, today-max footer.
+function SunPanel({ ppv1, ppv2, pv1v, pv2v, dayMax }: { ppv1?: number; ppv2?: number; pv1v?: number; pv2v?: number; dayMax?: number }) {
+  return (
+    <SolarPanel
+      title="PV Array"
+      watts={(ppv1 || 0) + (ppv2 || 0)}
+      voltage={
+        <span className="flex gap-1.5 text-[10px] font-mono tabular-nums text-amber-200/70 whitespace-nowrap">
+          <span>1: {formatWatts(ppv1)} {pv1v?.toFixed(1)}V</span>
+          <span>2: {formatWatts(ppv2)} {pv2v?.toFixed(1)}V</span>
+        </span>
+      }
+      footer={
+        <div className="relative mt-2 flex justify-between gap-4 border-t border-amber-200/10 pt-1.5 text-[10px] leading-snug">
+          <span className="font-mono text-amber-200/50">today max</span>
+          <span className="font-bold tabular-nums text-amber-100/80">{dayMax !== undefined ? formatWatts(dayMax) : '--'}</span>
+        </div>
+      }
+    />
+  );
+}
+
+// Tracer MPPT solar input: same SolarPanel shell as the PV strings, fed by the
+// separate AGM_Tracer Prometheus source. Single-string voltage + MPPT footer.
+function TracerSolarPanel({ pvWatts, pvVolts, chargeWatts, genEnergyToday }: { pvWatts?: number; pvVolts?: number; chargeWatts?: number; genEnergyToday?: number }) {
+  return (
+    <SolarPanel
+      title="Tracer Solar"
+      watts={pvWatts || 0}
+      voltage={
+        <span className="text-[10px] font-mono tabular-nums text-amber-200/70 whitespace-nowrap">
+          {pvVolts !== undefined ? `${pvVolts.toFixed(1)}V` : '--'}
+        </span>
+      }
+      footer={
+        <div className="relative mt-2 grid grid-cols-3 gap-2 border-t border-amber-200/10 pt-1.5 text-[10px] leading-snug">
+          <div className="flex flex-col">
+            <span className="font-mono text-amber-200/50">MPPT</span>
+            <span className="font-bold tabular-nums text-amber-100/80">{(pvWatts || 0) > 10 ? 'active' : 'idle'}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-mono text-amber-200/50">Bat chg</span>
+            <span className="font-bold tabular-nums text-amber-100/80">{chargeWatts !== undefined ? `${chargeWatts.toFixed(0)}W` : '--'}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-mono text-amber-200/50">PV today</span>
+            <span className="font-bold tabular-nums text-amber-100/80">{genEnergyToday !== undefined ? `${(genEnergyToday / 1000).toFixed(1)}kWh` : '--'}</span>
+          </div>
+        </div>
+      }
+    />
   );
 }
 
@@ -1157,7 +1168,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.25</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.26</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
@@ -1364,22 +1375,7 @@ export default function App() {
           </h2>
           <div className="flex items-center gap-3">
             {/* Same range control as Power Distribution — shared state. */}
-            <div className="flex gap-1 p-1 rounded-full glass">
-              {[3, 6, 12, 24, 48].map(h => (
-                <button
-                  key={h}
-                  onClick={() => setRangeHours(h)}
-                  className={cn(
-                    "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all",
-                    rangeHours === h
-                      ? "bg-white/15 text-white shadow-inner"
-                      : "text-slate-400 hover:text-white"
-                  )}
-                >
-                  {h}H
-                </button>
-              ))}
-            </div>
+            <RangeButtons rangeHours={rangeHours} setRangeHours={setRangeHours} />
             <span className="text-[10px] uppercase tracking-widest font-semibold text-slate-500 hidden sm:inline">
               {fmtStep(historyStepSec(rangeHours))} resolution
             </span>
@@ -1711,34 +1707,12 @@ export default function App() {
               Power Distribution
             </h2>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex gap-1 p-1 rounded-full glass">
-                {[3, 6, 12, 24, 48].map(h => (
-                  <button
-                    key={h}
-                    onClick={() => setRangeHours(h)}
-                    className={cn(
-                      "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all",
-                      rangeHours === h
-                        ? "bg-white/15 text-white shadow-inner"
-                        : "text-slate-400 hover:text-white"
-                    )}
-                  >
-                    {h}H
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                {[
-                  { label: 'PV', dot: 'bg-amber-400' },
-                  { label: 'Load', dot: 'bg-sky-400' },
-                  { label: 'Batt', dot: 'bg-emerald-400' },
-                ].map(l => (
-                  <span key={l.label} className="flex items-center gap-1.5 px-2.5 py-1 rounded-full glass text-[10px] uppercase tracking-widest font-semibold text-slate-300">
-                    <span className={cn("h-1.5 w-1.5 rounded-full", l.dot)} />
-                    {l.label}
-                  </span>
-                ))}
-              </div>
+              <RangeButtons rangeHours={rangeHours} setRangeHours={setRangeHours} />
+              <Legend className="flex gap-2" items={[
+                { label: 'PV', dot: 'bg-amber-400' },
+                { label: 'Load', dot: 'bg-sky-400' },
+                { label: 'Batt', dot: 'bg-emerald-400' },
+              ]} />
             </div>
           </div>
 
@@ -1838,20 +1812,13 @@ export default function App() {
               <ChartColumnBig size={16} className="text-emerald-300" />
               Daily Energy · 7 Days
             </h2>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: 'PV (EG4)', dot: 'bg-amber-400' },
-                { label: 'PV (Tracer)', dot: 'bg-orange-400' },
-                { label: 'Load', dot: 'bg-sky-400' },
-                { label: 'Charge', dot: 'bg-emerald-400' },
-                { label: 'Discharge', dot: 'bg-rose-400' },
-              ].map(l => (
-                <span key={l.label} className="flex items-center gap-1.5 px-2.5 py-1 rounded-full glass text-[10px] uppercase tracking-widest font-semibold text-slate-300">
-                  <span className={cn("h-1.5 w-1.5 rounded-full", l.dot)} />
-                  {l.label}
-                </span>
-              ))}
-            </div>
+            <Legend className="flex flex-wrap gap-2" items={[
+              { label: 'PV (EG4)', dot: 'bg-amber-400' },
+              { label: 'PV (Tracer)', dot: 'bg-orange-400' },
+              { label: 'Load', dot: 'bg-sky-400' },
+              { label: 'Charge', dot: 'bg-emerald-400' },
+              { label: 'Discharge', dot: 'bg-rose-400' },
+            ]} />
           </div>
           <div className="h-[260px] md:h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">

@@ -2,6 +2,12 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.26 — 2026-12-29
+Code refactor, no functional change. Deduplicated the two solar panels into a
+shared SolarPanel shell and extracted RangeButtons / Legend used by the trends
+and distribution cards. Removed unused dependencies (@google/genai, motion,
+dotenv), the dead GEMINI_API_KEY build define, and an unused recharts import.
+
 ## v1.0.25 — 2026-12-29
 Range buttons (3H/6H/12H/24H/48H) added next to the Stat Trends title —
 same shared state as Power Distribution, so both stay in sync.
