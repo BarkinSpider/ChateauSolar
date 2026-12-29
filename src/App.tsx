@@ -1157,7 +1157,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.23</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.24</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
@@ -1377,39 +1377,35 @@ export default function App() {
               <div
                 key={i}
                 className={cn(
-                  "glass rounded-2xl px-4 py-3.5 group hover:-translate-y-0.5 hover:border-white/20 transition-all duration-300 shadow-lg shadow-black/20",
+                  "glass rounded-2xl px-3.5 py-3 group hover:-translate-y-0.5 hover:border-white/20 transition-all duration-300 shadow-lg shadow-black/20",
                   a.glow,
                   stat.warn && "!border-amber-400/40 shadow-amber-500/20"
                 )}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <div className={cn("flex h-8 w-8 items-center justify-center rounded-xl border bg-gradient-to-b", a.chip)}>
-                    <stat.icon size={15} className={a.text} />
+                {/* One header row: icon · label · warn/sublabel · value */}
+                <div className="flex items-center gap-2 mb-1">
+                  <div className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border bg-gradient-to-b", a.chip)}>
+                    <stat.icon size={12} className={a.text} />
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    {stat.warn && (
-                      <span className="flex items-center gap-1 text-amber-300" title="Outside normal range">
-                        <span className="relative flex h-1.5 w-1.5">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-400" />
-                        </span>
-                        <AlertCircle size={13} />
+                  <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-400 truncate flex-1 min-w-0">{stat.label}</span>
+                  {stat.warn && (
+                    <span className="flex items-center gap-1 text-amber-300 shrink-0" title="Outside normal range">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-400" />
                       </span>
-                    )}
-                    {stat.subLabel && (
-                      <span className={cn("text-[9px] uppercase font-bold tracking-widest", a.text)}>{stat.subLabel}</span>
-                    )}
-                  </div>
+                      <AlertCircle size={12} />
+                    </span>
+                  )}
+                  {stat.subLabel && (
+                    <span className={cn("text-[9px] uppercase font-bold tracking-widest shrink-0", a.text)}>{stat.subLabel}</span>
+                  )}
+                  <span className="text-lg font-black tracking-tight whitespace-nowrap tabular-nums shrink-0">{stat.value}</span>
                 </div>
-                <div className="text-[10px] uppercase tracking-[0.15em] font-semibold text-slate-400 truncate">{stat.label}</div>
-                <div className="text-xl font-black tracking-tight whitespace-nowrap tabular-nums">{stat.value}</div>
-                <div className="flex items-center justify-between gap-2 mt-1 mb-1 text-[9px] font-mono tabular-nums text-slate-500">
-                  <span className="flex items-center gap-1 min-w-0">
-                    <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: a.stroke }} />
-                    <span className="truncate">{stat.label}</span>
-                  </span>
+                <div className="flex items-center gap-1.5 mb-1 text-[9px] font-mono tabular-nums text-slate-500">
+                  <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: a.stroke }} />
                   {series.length > 0 && (
-                    <span className="shrink-0">
+                    <span className="truncate">
                       now {formatSparkVal(stat.historyKey, series[series.length - 1])} · {Math.min(...series).toFixed(0)}–{Math.max(...series).toFixed(0)}
                     </span>
                   )}

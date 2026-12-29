@@ -2,6 +2,11 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.24 — 2026-12-29
+Compact stat cards: icon, label and value collapsed from three rows into
+one header row (value right-aligned), card padding tightened. Legend keeps
+the color dot + now/min–max stats (label moved to the header row).
+
 ## v1.0.23 — 2026-12-29
 Stat card sparklines enlarged: full-width, 64px tall (was 96x36 beside the
 value), with a legend row per card — series color dot, metric name, current
