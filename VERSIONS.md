@@ -2,6 +2,14 @@
 
 All releases of the Chateau Lake Solar telemetry dashboard. Newest first.
 
+## v1.0.21 — 2026-12-29
+New "Now" card at the top of the page: one-screen phone summary with the
+battery status chip, SOC bar, projected time-to-empty at the current house
+load (capacity Ah × 51.2 V nominal × SOC), today's PV/Load/Net, and live
+PV/House/Generator/Battery tiles. Also renamed the Consumed Today detail
+label "Grid" → "Generator" (the AC input is the generator circuit on this
+off-grid system).
+
 ## v1.0.20 — 2026-12-29
 New "Consumed Today" pill next to "Generated Today": energy delivered to
 house loads today from the EPS/backup register (`eg4_eepsday`), with a

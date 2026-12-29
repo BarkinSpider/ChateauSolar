@@ -860,6 +860,15 @@ export default function App() {
   const todayNet = todayPV - todayLoad;
   const weeklyBalance = weekAvg ? weekAvg.pv - weekAvg.load : 0;
 
+  // Projected time-to-empty at the current house load ("Now" card). Battery
+  // capacity is Ah; 51.2 V is the LiFePO4 48 V nominal.
+  const battCapAh = currentValues['eg4_battery_capacity'] || 0;
+  const battRemainingWh = battCapAh * 51.2 * (socVal || 0) / 100;
+  const ttlHours = houseLoadW > 10 ? battRemainingWh / houseLoadW : null;
+  const ttlText = ttlHours === null ? '--'
+    : ttlHours >= 48 ? `${(ttlHours / 24).toFixed(1)}d`
+    : `${ttlHours.toFixed(1)}h`;
+
   // Per-day % delta vs the weekly average for the selected metric
   const deltaData = fullDays.map((d: any) => {
     const avg = weekAvg ? weekAvg[deltaMetric] : 0;
@@ -992,7 +1001,7 @@ export default function App() {
       historyKey: 'load',
       detail: (
         <div className="mt-1 flex gap-2.5 text-[10px] font-mono tabular-nums text-sky-200/60">
-          <span>Grid {(currentValues['eg4_rec_energy_today'] || 0).toFixed(1)}</span>
+          <span>Generator {(currentValues['eg4_rec_energy_today'] || 0).toFixed(1)}</span>
           <span>Batt {(currentValues['eg4_discharge_energy_today'] || 0).toFixed(1)} kWh</span>
         </div>
       )
@@ -1122,7 +1131,7 @@ export default function App() {
               </div>
               <h1 className="text-2xl md:text-4xl font-display font-bold tracking-tight">
                 Chateau Lake <span className="bg-gradient-to-r from-emerald-300 via-sky-300 to-amber-300 bg-clip-text text-transparent">Solar</span>
-                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.20</span>
+                <span className="ml-2 text-sm md:text-lg font-normal text-slate-500">v1.0.21</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                 <span>All-time</span>
@@ -1258,6 +1267,68 @@ export default function App() {
             )}
           </div>
         )}
+
+        {/* Now card — one-screen summary for phones */}
+        <div className="glass rounded-2xl p-4 mb-5 border !border-white/10 shadow-lg shadow-black/20">
+          <div className="flex items-center justify-between mb-3">
+            <div className={cn("flex items-center gap-2 rounded-full border bg-gradient-to-b px-3 py-1 text-[11px] font-bold uppercase tracking-wider", batteryFlow.chip, batteryFlow.color)}>
+              <batteryFlow.icon size={13} />
+              {batteryFlow.label}
+              {batteryFlow.value > 0 && <span className="tabular-nums font-mono">{formatWatts(batteryFlow.value)}</span>}
+            </div>
+            <span className="text-[10px] uppercase tracking-widest font-semibold text-slate-500">Now</span>
+          </div>
+
+          {/* SOC bar + projected TTL */}
+          <div className="flex items-center gap-3 mb-1.5">
+            <div className="flex-1 h-2.5 rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500/80 to-emerald-300/80 transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.max(0, socVal || 0))}%` }}
+              />
+            </div>
+            <span className="text-xl font-bold tabular-nums text-slate-100">
+              {socVal !== undefined ? `${socVal.toFixed(0)}%` : '--%'}
+            </span>
+          </div>
+          <div className="text-[10px] font-mono tabular-nums text-slate-400 mb-3">
+            {currentValues['eg4_vbat'] !== undefined ? `${currentValues['eg4_vbat']?.toFixed(1)} V` : '-- V'}
+            {' · '}TTL <span className="text-slate-300">{ttlText}</span> @ {formatWatts(houseLoadW)}
+          </div>
+
+          {/* Today summary */}
+          <div className="grid grid-cols-3 gap-2 mb-3 text-center">
+            <div className="rounded-xl bg-white/5 py-2">
+              <div className="text-[9px] uppercase tracking-widest text-slate-500 mb-0.5">PV today</div>
+              <div className="text-sm font-bold tabular-nums text-amber-200">{todayPV.toFixed(1)} kWh</div>
+            </div>
+            <div className="rounded-xl bg-white/5 py-2">
+              <div className="text-[9px] uppercase tracking-widest text-slate-500 mb-0.5">Load today</div>
+              <div className="text-sm font-bold tabular-nums text-sky-200">{todayLoad.toFixed(1)} kWh</div>
+            </div>
+            <div className="rounded-xl bg-white/5 py-2">
+              <div className="text-[9px] uppercase tracking-widest text-slate-500 mb-0.5">Net</div>
+              <div className={cn("text-sm font-bold tabular-nums", todayNet >= 0 ? "text-emerald-300" : "text-rose-300")}>
+                {todayNet >= 0 ? '+' : ''}{todayNet.toFixed(1)} kWh
+              </div>
+            </div>
+          </div>
+
+          {/* Live tiles: PV / House / Generator / Battery */}
+          <div className="grid grid-cols-4 gap-2 text-center">
+            {[
+              { label: 'PV', value: formatWatts(eg4PvNow + (tracerPv || 0)), cls: 'text-amber-200' },
+              { label: 'House', value: formatWatts(houseLoadW), cls: 'text-sky-200' },
+              { label: 'Generator', value: formatWatts(gridImport), cls: 'text-orange-200' },
+              { label: 'Battery', value: formatWatts(netCharge), cls: netCharge >= 0 ? 'text-emerald-300' : 'text-rose-300' },
+            ].map(t => (
+              <div key={t.label} className="rounded-xl bg-white/5 py-2">
+                <div className="text-[9px] uppercase tracking-widest text-slate-500 mb-0.5">{t.label}</div>
+                <div className={cn("text-xs font-bold tabular-nums", t.cls)}>{t.value}</div>
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* Stat cards */}
         <div className="flex items-center justify-between mb-3 px-1">
